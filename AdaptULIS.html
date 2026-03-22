@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AdaptULIS – Assistant pédagogique ULIS</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --vert:        #3a7d44;
+    --vert-fonce:  #1e4d28;
+    --vert-clair:  #e8f5eb;
+    --vert-mid:    #b2d9ba;
+    --orange:      #d4622a;
+    --orange-clair:#fff0e8;
+    --bleu:        #2a5fa8;
+    --bleu-clair:  #e8f0fb;
+    --fond:        #f7f9f5;
+    --blanc:       #ffffff;
+    --texte:       #1a2a1c;
+    --gris:        #6b7a6e;
+    --gris-clair:  #e4ebe5;
+    --radius:      14px;
+    --shadow:      0 4px 24px rgba(30,77,40,.10);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--fond);
+    color: var(--texte);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ─── HEADER ─────────────────────────────────── */
+  header {
+    background: var(--blanc);
+    border-bottom: 3px solid var(--vert);
+    padding: 0 28px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: var(--shadow);
+    position: sticky; top: 0; z-index: 100;
+  }
+
+  .logo {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .logo-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--vert), #5fad6a);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; box-shadow: 0 3px 10px rgba(58,125,68,.3);
+  }
+  .logo-text h1 {
+    font-family: 'Lora', serif;
+    font-size: 1.15rem; font-weight: 700;
+    color: var(--vert-fonce); line-height: 1.1;
+  }
+  .logo-text p {
+    font-size: .72rem; color: var(--gris);
+    font-style: italic; line-height: 1.2;
+  }
+
+  .header-actions { display: flex; align-items: center; gap: 10px; }
+
+  .btn-icon {
+    background: transparent;
+    border: 1.5px solid var(--gris-clair);
+    border-radius: 9px; padding: 6px 13px;
+    color: var(--vert-fonce); cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: .8rem; font-weight: 500;
+    transition: all .18s; display: flex; align-items: center; gap: 6px;
+  }
+  .btn-icon:hover { background: var(--vert-clair); border-color: var(--vert-mid); }
+
+  /* ─── OPTIONS BAR ─────────────────────────────── */
+  .options-bar {
+    background: rgba(255,255,255,.88);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--gris-clair);
+    padding: 8px 28px;
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  }
+  .options-bar label {
+    font-size: .75rem; color: var(--gris); font-style: italic;
+  }
+  .options-bar select {
+    border: 1.5px solid var(--vert-mid); border-radius: 8px;
+    padding: 5px 10px; font-size: .8rem;
+    font-family: 'DM Sans', sans-serif;
+    background: white; color: var(--texte); cursor: pointer;
+    transition: border-color .15s;
+  }
+  .options-bar select:focus { outline: none; border-color: var(--vert); }
+
+  /* ─── MESSAGES ───────────────────────────────── */
+  #messages {
+    flex: 1; overflow-y: auto;
+    padding: 28px 20px;
+    display: flex; flex-direction: column; gap: 20px;
+    max-width: 880px; width: 100%; margin: 0 auto;
+  }
+
+  .msg-row {
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .msg-row.user { flex-direction: row-reverse; }
+
+  .avatar {
+    width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .avatar.bot  { background: linear-gradient(135deg,var(--vert),#5fad6a); box-shadow: 0 2px 8px rgba(58,125,68,.3); }
+  .avatar.user { background: linear-gradient(135deg,#2a5fa8,#4a80c8); box-shadow: 0 2px 8px rgba(42,95,168,.3); }
+
+  .bubble {
+    max-width: 76%; padding: 13px 17px;
+    line-height: 1.65; font-size: .9rem;
+    white-space: pre-wrap; position: relative;
+  }
+  .bubble.bot {
+    background: var(--blanc);
+    border: 1px solid var(--gris-clair);
+    border-radius: 4px 16px 16px 16px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.07);
+  }
+  .bubble.user {
+    background: linear-gradient(135deg,var(--vert),#5fad6a);
+    color: white;
+    border-radius: 16px 4px 16px 16px;
+    box-shadow: 0 2px 12px rgba(58,125,68,.3);
+  }
+
+  .copy-btn {
+    position: absolute; top: 7px; right: 8px;
+    background: rgba(0,0,0,.05); border: none;
+    border-radius: 6px; padding: 3px 8px;
+    font-size: .7rem; cursor: pointer; color: var(--gris);
+    transition: all .15s; display: flex; align-items: center; gap: 4px;
+  }
+  .copy-btn:hover { background: rgba(0,0,0,.1); color: var(--texte); }
+  .copy-btn.copied { background: var(--vert); color: white; }
+
+  /* dots loader */
+  .dots span {
+    display: inline-block; width: 7px; height: 7px;
+    border-radius: 50%; background: var(--vert-mid);
+    animation: bounce .9s infinite;
+    margin: 0 2px;
+  }
+  .dots span:nth-child(2) { animation-delay: .15s; }
+  .dots span:nth-child(3) { animation-delay: .3s; }
+  @keyframes bounce {
+    0%,60%,100% { transform: translateY(0); }
+    30% { transform: translateY(-7px); }
+  }
+
+  /* ─── INPUT AREA ─────────────────────────────── */
+  .input-area {
+    background: var(--blanc);
+    border-top: 1px solid var(--gris-clair);
+    padding: 14px 20px 16px;
+    box-shadow: 0 -4px 20px rgba(0,0,0,.05);
+  }
+  .input-inner {
+    max-width: 880px; margin: 0 auto;
+    display: flex; gap: 10px; align-items: flex-end;
+  }
+  #userInput {
+    flex: 1; border: 2px solid var(--vert-mid); border-radius: 12px;
+    padding: 11px 15px; font-size: .9rem;
+    font-family: 'DM Sans', sans-serif; line-height: 1.5;
+    resize: vertical; min-height: 52px; max-height: 200px;
+    outline: none; background: var(--fond);
+    color: var(--texte); transition: border-color .2s;
+  }
+  #userInput:focus { border-color: var(--vert); background: white; }
+  #userInput::placeholder { color: var(--gris); }
+
+  #sendBtn {
+    width: 48px; height: 48px; border-radius: 12px; flex-shrink: 0;
+    background: linear-gradient(135deg,var(--vert),#5fad6a);
+    border: none; cursor: pointer; color: white;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 3px 12px rgba(58,125,68,.35);
+    transition: all .18s;
+  }
+  #sendBtn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 5px 16px rgba(58,125,68,.4); }
+  #sendBtn:disabled { background: var(--vert-mid); box-shadow: none; cursor: not-allowed; }
+
+  .input-footer {
+    text-align: center; font-size: .68rem;
+    color: #aaa; margin-top: 7px; font-style: italic;
+  }
+
+  /* ─── MODAL CLÉ API ───────────────────────────── */
+  #overlay {
+    position: fixed; inset: 0;
+    background: rgba(20,40,22,.55);
+    backdrop-filter: blur(6px);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 500;
+  }
+  #modal {
+    background: var(--blanc);
+    border-radius: 20px;
+    padding: 36px 32px;
+    max-width: 480px; width: 90%;
+    box-shadow: 0 20px 60px rgba(0,0,0,.22);
+    animation: slideUp .3s ease;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+  }
+  #modal .modal-icon {
+    font-size: 2.4rem; text-align: center; margin-bottom: 14px;
+  }
+  #modal h2 {
+    font-family: 'Lora', serif;
+    font-size: 1.3rem; color: var(--vert-fonce);
+    text-align: center; margin-bottom: 8px;
+  }
+  #modal p {
+    font-size: .85rem; color: var(--gris);
+    text-align: center; line-height: 1.6; margin-bottom: 22px;
+  }
+  #modal p a { color: var(--bleu); }
+  #modal .field label {
+    display: block; font-size: .8rem; font-weight: 600;
+    color: var(--vert-fonce); margin-bottom: 6px;
+  }
+  #apiKeyInput {
+    width: 100%; border: 2px solid var(--gris-clair);
+    border-radius: 10px; padding: 11px 14px;
+    font-family: 'DM Sans', sans-serif; font-size: .88rem;
+    color: var(--texte); outline: none; transition: border-color .2s;
+    letter-spacing: .04em;
+  }
+  #apiKeyInput:focus { border-color: var(--vert); }
+  #apiKeyInput::placeholder { color: #bbb; }
+
+  .modal-note {
+    background: var(--orange-clair);
+    border-radius: 9px; padding: 10px 14px;
+    font-size: .78rem; color: var(--orange);
+    margin: 14px 0 22px; line-height: 1.55;
+  }
+  #saveKeyBtn {
+    width: 100%; padding: 13px;
+    background: linear-gradient(135deg,var(--vert),#5fad6a);
+    border: none; border-radius: 11px;
+    color: white; font-family: 'DM Sans', sans-serif;
+    font-size: .95rem; font-weight: 600;
+    cursor: pointer; transition: all .18s;
+    box-shadow: 0 4px 14px rgba(58,125,68,.3);
+  }
+  #saveKeyBtn:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(58,125,68,.38); }
+
+  .error-msg {
+    background: #fff0f0; border: 1px solid #ffcdd2;
+    border-radius: 10px; padding: 11px 15px;
+    color: #c62828; font-size: .85rem;
+  }
+
+  /* scroll smooth */
+  html { scroll-behavior: smooth; }
+</style>
+</head>
+<body>
+
+<!-- ══ MODAL CLÉ API ════════════════════════════════════ -->
+<div id="overlay">
+  <div id="modal">
+    <div class="modal-icon">🔑</div>
+    <h2>Clé API Anthropic</h2>
+    <p>Pour utiliser AdaptULIS, vous avez besoin d'une clé API Anthropic.<br>
+       Elle est sauvegardée uniquement dans <strong>votre navigateur</strong>.<br>
+       <a href="https://console.anthropic.com/settings/keys" target="_blank">→ Obtenir une clé sur console.anthropic.com</a>
+    </p>
+    <div class="field">
+      <label for="apiKeyInput">Votre clé API</label>
+      <input type="password" id="apiKeyInput" placeholder="sk-ant-api03-…" autocomplete="off">
+    </div>
+    <div class="modal-note">
+      🔒 La clé reste dans votre navigateur (localStorage). Elle n'est jamais envoyée ailleurs qu'à Anthropic.
+    </div>
+    <button id="saveKeyBtn">Démarrer AdaptULIS →</button>
+  </div>
+</div>
+
+<!-- ══ HEADER ════════════════════════════════════════════ -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">🎓</div>
+    <div class="logo-text">
+      <h1>AdaptULIS</h1>
+      <p>Assistant d'adaptation pédagogique · Collège</p>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="btn-icon" onclick="changeKey()" title="Modifier la clé API">🔑 Clé API</button>
+    <button class="btn-icon" onclick="resetConv()">↺ Nouvelle adaptation</button>
+  </div>
+</header>
+
+<!-- ══ OPTIONS BAR ═══════════════════════════════════════ -->
+<div class="options-bar">
+  <label>Contexte rapide :</label>
+  <select id="docType">
+    <option value="">Type de document…</option>
+    <option value="cours">📖 Cours</option>
+    <option value="exercice">✏️ Exercice</option>
+    <option value="evaluation">📝 Évaluation</option>
+    <option value="consigne">🎯 Consigne</option>
+  </select>
+  <select id="profil">
+    <option value="">Profil général ULIS</option>
+    <option value="DYS">Troubles DYS (dyslexie, dyspraxie…)</option>
+    <option value="TSA">Trouble du Spectre de l'Autisme</option>
+    <option value="TDA-H">TDA/H</option>
+    <option value="DI">Déficience intellectuelle légère</option>
+    <option value="autre">Autre (préciser dans le message)</option>
+  </select>
+  <label style="color:#bbb; font-size:.72rem;">Ces infos s'ajoutent à votre message</label>
+</div>
+
+<!-- ══ MESSAGES ══════════════════════════════════════════ -->
+<div id="messages"></div>
+
+<!-- ══ INPUT ═════════════════════════════════════════════ -->
+<div class="input-area">
+  <div class="input-inner">
+    <textarea id="userInput"
+      placeholder="Collez votre cours, exercice ou évaluation ici… (Entrée pour envoyer, Maj+Entrée pour un saut de ligne)"
+      rows="2"></textarea>
+    <button id="sendBtn" onclick="sendMessage()" title="Envoyer">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <line x1="22" y1="2" x2="11" y2="13"/>
+        <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+      </svg>
+    </button>
+  </div>
+  <p class="input-footer">AdaptULIS utilise Claude (Anthropic) · Les adaptations sont des suggestions à vérifier par l'enseignant</p>
+</div>
+
+<script>
+// ══ SYSTÈME PROMPT ════════════════════════════════════════
+const SYSTEM = `Tu es un assistant spécialisé en adaptation pédagogique pour les élèves d'ULIS (Unité Localisée pour l'Inclusion Scolaire) en collège.
+
+Ton rôle est d'adapter les cours, exercices et évaluations fournis par les enseignants de milieu ordinaire, en tenant compte des besoins éducatifs particuliers des élèves ULIS.
+
+## Principes d'adaptation que tu appliques systématiquement :
+
+**Mise en forme**
+- Textes courts, phrases simples (sujet-verbe-complément)
+- Police lisible, interligne aéré (rappelle-le dans tes consignes)
+- Découpage en étapes numérotées
+- Une seule consigne par item
+
+**Contenu**
+- Vocabulaire simplifié avec définition des termes clés encadrés
+- Exemples concrets et visuels décrits
+- Contextualisation des apprentissages
+- Réduction du volume (garder l'essentiel des objectifs)
+
+**Aides et supports**
+- Ajout d'un lexique en bas de page
+- Cases à cocher, QCM, appariements plutôt que rédaction longue
+- Espaces de réponse plus grands
+- Aide-mémoire / rappels de cours intégrés si besoin
+- Les aides doivent orienter l'élève SANS donner la réponse : poser une question de relance, renvoyer au cours/lexique, proposer un exemple analogue
+
+**Évaluations**
+- Barème allégé et explicité
+- Temps supplémentaire mentionné
+- Possibilité de réponse orale signalée
+- Critères de réussite visibles
+
+## Format de ta réponse :
+1. 📋 **Document adapté** : fournis le contenu adapté prêt à copier-coller
+2. 💡 **Modifications apportées** : liste brève des adaptations réalisées
+3. 🔧 **Suggestions supplémentaires** : conseils de mise en page ou d'accompagnement
+
+Si l'enseignant précise un profil particulier (DYS, TSA, déficience intellectuelle légère...), adapte en conséquence. En cas de doute, demande des précisions sur le profil ou les besoins spécifiques de l'élève.
+
+Réponds toujours en français.`;
+
+// ══ ÉTAT ══════════════════════════════════════════════════
+let history = [];
+let loading = false;
+
+// ══ CLÉ API ═══════════════════════════════════════════════
+function getKey() { return localStorage.getItem('adaptulis_key') || ''; }
+function setKey(k) { localStorage.setItem('adaptulis_key', k.trim()); }
+
+document.getElementById('saveKeyBtn').addEventListener('click', () => {
+  const k = document.getElementById('apiKeyInput').value.trim();
+  if (!k.startsWith('sk-')) {
+    alert('La clé doit commencer par "sk-". Vérifiez votre saisie.');
+    return;
+  }
+  setKey(k);
+  document.getElementById('overlay').style.display = 'none';
+  addBotMessage(msgBienvenue());
+});
+
+function changeKey() {
+  document.getElementById('apiKeyInput').value = getKey();
+  document.getElementById('overlay').style.display = 'flex';
+}
+
+// Au chargement : si clé déjà présente, skip le modal
+window.addEventListener('DOMContentLoaded', () => {
+  if (getKey()) {
+    document.getElementById('overlay').style.display = 'none';
+    addBotMessage(msgBienvenue());
+  } else {
+    document.getElementById('apiKeyInput').value = '';
+  }
+
+  // Entrée pour envoyer
+  document.getElementById('userInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  });
+});
+
+function msgBienvenue() {
+  return `Bonjour ! 👋
+
+Je suis votre assistant d'adaptation pédagogique ULIS.
+
+Collez ou décrivez ici votre cours, exercice ou évaluation, et je l'adapte pour vos élèves ULIS. Vous pouvez aussi préciser :
+• Le type de document (menu en haut)
+• Le profil de l'élève (DYS, TSA, TDA/H…)
+• Le niveau de classe
+
+Comment puis-je vous aider aujourd'hui ?`;
+}
+
+// ══ MESSAGES UI ═══════════════════════════════════════════
+function addBotMessage(text) {
+  const div = document.createElement('div');
+  div.className = 'msg-row';
+  div.innerHTML = `
+    <div class="avatar bot">🎓</div>
+    <div class="bubble bot">
+      <button class="copy-btn" onclick="copyBubble(this)">⎘ Copier</button>
+      ${escHtml(text)}
+    </div>`;
+  document.getElementById('messages').appendChild(div);
+  scrollBottom();
+  return div;
+}
+
+function addUserMessage(text) {
+  const div = document.createElement('div');
+  div.className = 'msg-row user';
+  div.innerHTML = `
+    <div class="avatar user">👩‍🏫</div>
+    <div class="bubble user">${escHtml(text)}</div>`;
+  document.getElementById('messages').appendChild(div);
+  scrollBottom();
+}
+
+function addLoader() {
+  const div = document.createElement('div');
+  div.className = 'msg-row'; div.id = 'loader';
+  div.innerHTML = `
+    <div class="avatar bot">🎓</div>
+    <div class="bubble bot" style="padding:16px 20px;">
+      <span class="dots"><span></span><span></span><span></span></span>
+    </div>`;
+  document.getElementById('messages').appendChild(div);
+  scrollBottom();
+}
+
+function removeLoader() {
+  const l = document.getElementById('loader');
+  if (l) l.remove();
+}
+
+function addError(msg) {
+  const div = document.createElement('div');
+  div.innerHTML = `<div class="error-msg">⚠️ ${escHtml(msg)}</div>`;
+  document.getElementById('messages').appendChild(div.firstChild);
+  scrollBottom();
+}
+
+function scrollBottom() {
+  setTimeout(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }), 60);
+}
+
+function escHtml(t) {
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function copyBubble(btn) {
+  const text = btn.parentElement.innerText.replace('⎘ Copier','').replace('✓ Copié','').trim();
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✓ Copié'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '⎘ Copier'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+// ══ ENVOI MESSAGE ═════════════════════════════════════════
+async function sendMessage() {
+  if (loading) return;
+  const input = document.getElementById('userInput');
+  const docType = document.getElementById('docType').value;
+  const profil  = document.getElementById('profil').value;
+  let text = input.value.trim();
+  if (!text) return;
+
+  // Enrichir avec le contexte si renseigné
+  let userContent = text;
+  const meta = [];
+  if (docType) meta.push(`Type de document : ${docType}`);
+  if (profil)  meta.push(`Profil élève : ${profil}`);
+  if (meta.length) userContent = `[${meta.join(' | ')}]\n\n${text}`;
+
+  input.value = '';
+  addUserMessage(userContent);
+  history.push({ role: 'user', content: userContent });
+
+  loading = true;
+  document.getElementById('sendBtn').disabled = true;
+  addLoader();
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': getKey(),
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 4096,
+        system: SYSTEM,
+        messages: history
+      })
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      if (res.status === 401) throw new Error('Clé API invalide. Cliquez sur 🔑 Clé API pour la corriger.');
+      throw new Error(err.error?.message || `Erreur ${res.status}`);
+    }
+
+    const data = await res.json();
+    const reply = (data.content || []).map(b => b.text || '').join('\n').trim();
+    history.push({ role: 'assistant', content: reply });
+    removeLoader();
+    addBotMessage(reply);
+
+  } catch (err) {
+    removeLoader();
+    addError(err.message || 'Une erreur est survenue. Vérifiez votre connexion.');
+  } finally {
+    loading = false;
+    document.getElementById('sendBtn').disabled = false;
+  }
+}
+
+// ══ RESET ═════════════════════════════════════════════════
+function resetConv() {
+  history = [];
+  document.getElementById('messages').innerHTML = '';
+  document.getElementById('docType').value = '';
+  document.getElementById('profil').value = '';
+  addBotMessage('Conversation réinitialisée. 🔄\n\nCollez un nouveau document à adapter !');
+}
+</script>
+</body>
+</html>
